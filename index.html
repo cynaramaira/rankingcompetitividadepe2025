@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O Jogo da Competitividade: Pernambuco em 2025</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --laranja-jamildo: #f83d03;
+            --azul-marinho-jamildo: #024796;
+            --cor-peca-pb: #024796;
+            --board-bg: #f0e7db;
+            --board-border: #c8bdae;
+            --path-color: #dcd1c1;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            background-color: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+        }
+
+        .board-container {
+            position: relative;
+            width: 95vw;
+            max-width: 1200px;
+            aspect-ratio: 16 / 9;
+            background-color: var(--board-bg);
+            border: 16px solid var(--board-border);
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            display: grid;
+            grid-template-rows: 1fr;
+            grid-template-columns: 1fr;
+        }
+
+        .board-svg {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+        }
+
+        .game-piece {
+            position: absolute;
+            transition: transform 0.8s cubic-bezier(0.65, 0, 0.35, 1);
+            will-change: transform;
+            pointer-events: none;
+        }
+        
+        #pernambuco-piece {
+             width: 4.5%;
+             height: auto;
+             aspect-ratio: 32 / 44;
+             z-index: 5;
+        }
+        
+        #paraiba-piece {
+             width: 3.5%;
+             height: auto;
+             aspect-ratio: 32 / 44;
+             opacity: 0.7;
+        }
+
+        @keyframes piece-reaction {
+            0%, 100% { transform: translate(-50%, -90%) scale(1); }
+            50% { transform: translate(-50%, -90%) scale(1.15) rotate(-5deg); }
+        }
+        .animate-reaction { animation: piece-reaction 0.5s ease-in-out; }
+
+        .content-overlay {
+            position: relative;
+            z-index: 10;
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            padding: 2% 3%;
+            height: 100%;
+        }
+        
+        header { text-align: center; }
+        main { display: flex; align-items: center; justify-content: center; }
+        footer { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 110px; } /* Altura fixa para evitar pulos */
+
+        #pillars-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.8%;
+            width: 100%;
+            max-width: 95%;
+        }
+
+        .pillar-card {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.4s ease-out;
+            will-change: opacity, transform;
+            padding: 0.8% 1.2%;
+            border-radius: 8px;
+            cursor: pointer;
+            flex-grow: 1;
+            min-width: 90px;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+        .pillar-card.visible { opacity: 1; transform: translateY(0); }
+        
+        .card-melhora { background-color: var(--azul-marinho-jamildo); }
+        .card-queda { background-color: var(--laranja-jamildo); }
+        .card-neutro { background-color: #a0aec0; }
+        .bg-jamildo-laranja { background-color: var(--laranja-jamildo); }
+
+        #modal-backdrop {
+            background-color: rgba(0,0,0,0.5);
+            backdrop-filter: blur(5px);
+            transition: opacity 0.3s ease;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div id="board-container" class="board-container">
+        <svg class="board-svg" viewBox="0 0 1600 900" preserveAspectRatio="none">
+            <path id="game-path" d="M1500 800 C 1200 800, 1200 650, 900 650 S 600 500, 400 500 S 200 350, 100 200" stroke="var(--path-color)" stroke-width="60" fill="none" stroke-linecap="round"/>
+            <g id="board-squares"></g>
+        </svg>
+
+        <div id="pernambuco-piece" class="game-piece" title="Pernambuco (19º)"></div>
+        <div id="paraiba-piece" class="game-piece" title="Paraíba (11º)"></div>
+
+        <div class="content-overlay">
+            <header>
+                <a href="https://jamildo.com" target="_blank">
+                    <img src="https://jamildo.com/media/uploads/logojamildo.png" alt="Logo Jamildo" class="h-8 mx-auto mb-2" onerror="this.onerror=null; this.src='https://placehold.co/200x40/024796/ffffff?text=Jamildo';">
+                </a>
+                <h1 class="text-xl md:text-3xl font-black text-gray-800">O Jogo da Competitividade</h1>
+                <p id="subtitle" class="text-sm md:text-base text-gray-600 max-w-2xl mx-auto">Pernambuco joga, mas fica na 19ª casa. Clique para ver os lances de 2025.</p>
+            </header>
+
+            <main></main>
+
+            <footer>
+                <button id="cta-button" class="bg-jamildo-laranja text-white font-bold py-3 px-6 rounded-full shadow-lg hover:bg-opacity-90 transform hover:scale-105 transition-all duration-300 mb-4">
+                    Analisar as Jogadas 🎲
+                </button>
+                <button id="restart-button" class="hidden bg-gray-500 text-white font-bold py-3 px-6 rounded-full shadow-lg hover:bg-opacity-90 transform hover:scale-105 transition-all duration-300 mb-4">
+                    Reiniciar 🔄
+                </button>
+                <div id="pillars-container" class="hidden"></div>
+            </footer>
+        </div>
+    </div>
+    
+    <div id="modal-backdrop" class="fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 transform transition-transform duration-300 scale-95">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h3 id="modal-title" class="text-xl font-bold text-gray-800"></h3>
+                    <p id="modal-movement" class="text-2xl font-black"></p>
+                </div>
+                <button id="modal-close" class="text-gray-400 hover:text-gray-800 text-3xl leading-none">&times;</button>
+            </div>
+            <p id="modal-description" class="mt-4 text-gray-600"></p>
+            <p class="mt-2 text-sm text-gray-500">Posição final no pilar: <span id="modal-pos" class="font-bold"></span></p>
+        </div>
+    </div>
+
+    <script>
+        const pilares = [
+            { nome: 'Solidez Fiscal', movimento: '+4', posFinal: 14, tipo: 'azul', descricao: 'Melhora significativa no equilíbrio das contas públicas do estado.' },
+            { nome: 'Segurança Pública', movimento: '+3', posFinal: 21, tipo: 'azul', descricao: 'Avanço notável na atuação contra a criminalidade.' },
+            { nome: 'Infraestrutura', movimento: '+3', posFinal: 11, tipo: 'azul', descricao: 'Melhora na qualidade dos serviços de transporte e energia.' },
+            { nome: 'Educação', movimento: '+1', posFinal: 12, tipo: 'azul', descricao: 'Pequeno avanço na qualidade do ensino básico.' },
+            { nome: 'Sustentabilidade Social', movimento: '-5', posFinal: 21, tipo: 'laranja', descricao: 'Queda brusca no acesso à saúde, moradia e distribuição de renda.' },
+            { nome: 'Sustentabilidade Ambiental', movimento: '-4', posFinal: 19, tipo: 'laranja', descricao: 'Piora no tratamento de resíduos e na emissão de gases poluentes.' },
+            { nome: 'Inovação', movimento: '-1', posFinal: 10, tipo: 'laranja', descricao: 'Leve queda em investimentos cruciais de pesquisa e tecnologia.' },
+            { nome: 'Capital Humano', movimento: '-1', posFinal: 26, tipo: 'laranja', descricao: 'Piora na qualificação da mão de obra, uma posição crítica.' },
+            { nome: 'Potencial de Mercado', movimento: '-1', posFinal: 26, tipo: 'laranja', descricao: 'Menor dinamismo da economia, indicando desafios.' },
+            { nome: 'Eficiência da Máquina Pública', movimento: 'Estável', posFinal: 15, tipo: 'neutro', descricao: 'Manutenção da performance do setor público, sem ganhos ou perdas.' }
+        ];
+
+        const path = document.getElementById('game-path');
+        const pathLength = path.getTotalLength();
+        const boardSquaresContainer = document.getElementById('board-squares');
+
+        function getPointAtPosition(position) {
+            const percentage = (position - 1) / 26;
+            const distance = percentage * pathLength;
+            return path.getPointAtLength(distance);
+        }
+
+        function setupBoard() {
+            boardSquaresContainer.innerHTML = '';
+            for (let i = 1; i <= 27; i++) {
+                const point = getPointAtPosition(i);
+                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circle.setAttribute('cx', point.x);
+                circle.setAttribute('cy', point.y);
+                circle.setAttribute('r', 25);
+                circle.setAttribute('fill', 'rgba(0,0,0,0.05)');
+                
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', point.x);
+                text.setAttribute('y', point.y + 5);
+                text.setAttribute('text-anchor', 'middle');
+                text.setAttribute('font-size', '18');
+                text.setAttribute('font-weight', 'bold');
+                text.setAttribute('fill', '#aea393');
+                text.textContent = 28 - i;
+
+                boardSquaresContainer.appendChild(circle);
+                boardSquaresContainer.appendChild(text);
+            }
+            positionPieces();
+        }
+        
+        function positionPieces() {
+            const pePiece = document.getElementById('pernambuco-piece');
+            const pbPiece = document.getElementById('paraiba-piece');
+            
+            pePiece.innerHTML = createPernambucoPieceSVG();
+            pbPiece.innerHTML = createGenericPieceSVG('var(--cor-peca-pb)', 'PB');
+
+            positionPiece(pePiece, 19);
+            positionPiece(pbPiece, 11);
+        }
+
+        function createPernambucoPieceSVG() {
+            // URL da imagem da bandeira. Pode ser trocada facilmente.
+            const imageUrl = "https://jamildo.com/media/uploads/bandeira_de_pernambuco.png";
+            
+            return `
+                <svg viewBox="0 0 32 44" class="w-full h-full drop-shadow-lg">
+                    <defs>
+                        <path id="pin-shape" d="M16 0C7.163 0 0 7.163 0 16c0 5.536 2.821 10.428 7.098 13.293l8.232 14.405c.31.543.896.898 1.536.898s1.226-.355 1.536-.898l8.232-14.405C29.179 26.428 32 21.536 32 16 32 7.163 24.837 0 16 0z"/>
+                        <clipPath id="pin-clip">
+                            <use href="#pin-shape"/>
+                        </clipPath>
+                    </defs>
+                    <use href="#pin-shape" fill="white"/>
+                    <image href="${imageUrl}" width="32" height="32" clip-path="url(#pin-clip)" onerror="this.onerror=null; this.src='https://placehold.co/32x32/024796/FFFFFF?text=PE'"/>
+                    <use href="#pin-shape" fill="none" stroke="white" stroke-width="1.5"/>
+                </svg>
+            `;
+        }
+
+        function createGenericPieceSVG(color, text) {
+             return `<svg viewBox="0 0 32 44" fill="${color}" class="w-full h-full drop-shadow-md"><path d="M16 0C7.163 0 0 7.163 0 16c0 5.536 2.821 10.428 7.098 13.293l8.232 14.405c.31.543.896.898 1.536.898s1.226-.355 1.536-.898l8.232-14.405C29.179 26.428 32 21.536 32 16 32 7.163 24.837 0 16 0z"/><circle cx="16" cy="16" r="10" fill="rgba(0,0,0,0.2)"/><text x="16" y="21" font-family="Inter, sans-serif" font-size="12" font-weight="bold" fill="white" text-anchor="middle">${text}</text></svg>`;
+        }
+        
+        function positionPiece(pieceElement, rank) {
+            const positionInPath = 28 - rank;
+            const point = getPointAtPosition(positionInPath);
+            pieceElement.style.left = `${(point.x / 1600) * 100}%`;
+            pieceElement.style.top = `${(point.y / 900) * 100}%`;
+            pieceElement.style.transform = 'translate(-50%, -90%)';
+        }
+
+        let narrativeStarted = false;
+        const ctaButton = document.getElementById('cta-button');
+        const restartButton = document.getElementById('restart-button');
+        const pillarsContainer = document.getElementById('pillars-container');
+        const subtitle = document.getElementById('subtitle');
+        const pePiece = document.getElementById('pernambuco-piece');
+
+        function startNarrative() {
+            if (narrativeStarted) return;
+            narrativeStarted = true;
+
+            ctaButton.classList.add('opacity-0', 'pointer-events-none', 'hidden');
+            subtitle.textContent = "Analisando os avanços e recuos que definiram o jogo para Pernambuco.";
+
+            pillarsContainer.classList.remove('hidden');
+            pillarsContainer.classList.add('flex');
+
+            pilares.forEach((pilar, index) => {
+                const card = document.createElement('div');
+                let cardColorClass = '';
+                if (pilar.tipo === 'azul') cardColorClass = 'card-melhora';
+                else if (pilar.tipo === 'laranja') cardColorClass = 'card-queda';
+                else cardColorClass = 'card-neutro';
+
+                card.className = `pillar-card ${cardColorClass}`;
+                
+                card.innerHTML = `
+                    <p class="text-base font-bold whitespace-nowrap">${pilar.nome}</p>
+                    <p class="text-xl font-black">${pilar.movimento}</p>
+                `;
+                card.addEventListener('click', () => openModal(pilar));
+                
+                pillarsContainer.appendChild(card);
+
+                setTimeout(() => {
+                    card.classList.add('visible');
+                    pePiece.classList.remove('animate-reaction');
+                    void pePiece.offsetWidth;
+                    pePiece.classList.add('animate-reaction');
+                }, index * 300);
+            });
+            
+            setTimeout(() => {
+                restartButton.classList.remove('hidden');
+            }, pilares.length * 300 + 500);
+        }
+
+        function restartNarrative() {
+            narrativeStarted = false;
+            restartButton.classList.add('hidden');
+            
+            pillarsContainer.innerHTML = '';
+            pillarsContainer.classList.add('hidden');
+            pillarsContainer.classList.remove('flex');
+            
+            ctaButton.classList.remove('opacity-0', 'pointer-events-none', 'hidden');
+            subtitle.textContent = "Pernambuco joga, mas fica na 19ª casa. Clique para ver os lances de 2025.";
+        }
+        
+        ctaButton.addEventListener('click', startNarrative);
+        restartButton.addEventListener('click', restartNarrative);
+
+        const modalBackdrop = document.getElementById('modal-backdrop');
+        function openModal(pilar) {
+            document.getElementById('modal-title').textContent = pilar.nome;
+            document.getElementById('modal-movement').textContent = pilar.movimento;
+            document.getElementById('modal-description').textContent = pilar.descricao;
+            document.getElementById('modal-pos').textContent = `${pilar.posFinal}º`;
+            
+            let movementColorClass = '';
+            if (pilar.tipo === 'azul') movementColorClass = 'text-blue-600';
+            else if (pilar.tipo === 'laranja') movementColorClass = 'text-orange-600';
+            else movementColorClass = 'text-gray-600';
+            document.getElementById('modal-movement').className = `text-2xl font-black ${movementColorClass}`;
+
+            modalBackdrop.classList.remove('opacity-0', 'pointer-events-none');
+            modalBackdrop.querySelector('div').classList.remove('scale-95');
+        }
+
+        function closeModal() {
+            modalBackdrop.classList.add('opacity-0', 'pointer-events-none');
+            modalBackdrop.querySelector('div').classList.add('scale-95');
+        }
+        document.getElementById('modal-close').addEventListener('click', closeModal);
+        modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) closeModal(); });
+
+        window.addEventListener('load', setupBoard);
+        window.addEventListener('resize', () => {
+            clearTimeout(window.resizeTimeout);
+            window.resizeTimeout = setTimeout(positionPieces, 100);
+        });
+    </script>
+</body>
+</html>
